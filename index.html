@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OpenClaw Agent Card Generator</title>
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #0a0a0f;
+            color: #e0e0e0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .header {
+            text-align: center;
+            padding: 40px 20px 20px;
+            width: 100%;
+        }
+
+        .header h1 {
+            font-size: 2.2rem;
+            background: linear-gradient(135deg, #00d4ff, #7b2fff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            color: #888;
+            font-size: 1rem;
+        }
+
+        .container {
+            display: flex;
+            gap: 40px;
+            padding: 20px 40px 60px;
+            max-width: 1200px;
+            width: 100%;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        /* Form Panel */
+        .form-panel {
+            flex: 1;
+            min-width: 320px;
+            max-width: 420px;
+            background: #13131a;
+            border: 1px solid #2a2a3a;
+            border-radius: 16px;
+            padding: 32px;
+        }
+
+        .form-panel h2 {
+            font-size: 1.1rem;
+            color: #00d4ff;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.85rem;
+            color: #999;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px 16px;
+            background: #1a1a24;
+            border: 1px solid #2a2a3a;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 0.95rem;
+            transition: border-color 0.2s;
+            outline: none;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            border-color: #00d4ff;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 60px;
+        }
+
+        .emoji-picker {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .emoji-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            border: 2px solid #2a2a3a;
+            background: #1a1a24;
+            font-size: 1.4rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .emoji-btn:hover {
+            border-color: #00d4ff;
+            transform: scale(1.1);
+        }
+
+        .emoji-btn.active {
+            border-color: #00d4ff;
+            background: #1a2a3a;
+            box-shadow: 0 0 12px rgba(0, 212, 255, 0.3);
+        }
+
+        .skills-input-wrapper {
+            display: flex;
+            gap: 8px;
+        }
+
+        .skills-input-wrapper input {
+            flex: 1;
+        }
+
+        .add-skill-btn {
+            padding: 12px 16px;
+            background: linear-gradient(135deg, #00d4ff, #7b2fff);
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 1.2rem;
+            transition: opacity 0.2s;
+        }
+
+        .add-skill-btn:hover {
+            opacity: 0.85;
+        }
+
+        .skills-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .skill-tag {
+            padding: 6px 12px;
+            background: rgba(0, 212, 255, 0.1);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            border-radius: 20px;
+            font-size: 0.8rem;
+            color: #00d4ff;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .skill-tag .remove {
+            cursor: pointer;
+            opacity: 0.6;
+            font-size: 1rem;
+            line-height: 1;
+        }
+
+        .skill-tag .remove:hover {
+            opacity: 1;
+        }
+
+        /* Preview Panel */
+        .preview-panel {
+            flex: 1;
+            min-width: 320px;
+            max-width: 500px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .preview-panel h2 {
+            font-size: 1.1rem;
+            color: #7b2fff;
+            align-self: flex-start;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* The Card */
+        .card-wrapper {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+        }
+
+        .agent-card {
+            width: 400px;
+            min-height: 280px;
+            background: linear-gradient(145deg, #12121c 0%, #1a1a2e 50%, #0f0f1a 100%);
+            border: 1px solid #2a2a4a;
+            border-radius: 20px;
+            padding: 32px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), 0 0 40px rgba(0, 212, 255, 0.05);
+        }
+
+        .agent-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, rgba(0, 212, 255, 0.06) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .agent-card::after {
+            content: '';
+            position: absolute;
+            bottom: -30%;
+            left: -30%;
+            width: 80%;
+            height: 80%;
+            background: radial-gradient(circle, rgba(123, 47, 255, 0.04) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .card-avatar {
+            width: 64px;
+            height: 64px;
+            border-radius: 16px;
+            background: linear-gradient(135deg, #1a2a3a, #2a1a3a);
+            border: 2px solid #2a3a4a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            flex-shrink: 0;
+        }
+
+        .card-info {
+            flex: 1;
+        }
+
+        .card-name {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: 4px;
+        }
+
+        .card-subtitle {
+            font-size: 0.85rem;
+            color: #888;
+        }
+
+        .card-badge {
+            position: absolute;
+            top: 0;
+            right: 0;
+            padding: 4px 10px;
+            background: linear-gradient(135deg, #00d4ff, #7b2fff);
+            border-radius: 12px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: #fff;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .card-description {
+            font-size: 0.9rem;
+            color: #aaa;
+            line-height: 1.5;
+            margin-bottom: 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .card-skills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 24px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .card-skill-tag {
+            padding: 5px 12px;
+            background: rgba(0, 212, 255, 0.08);
+            border: 1px solid rgba(0, 212, 255, 0.25);
+            border-radius: 16px;
+            font-size: 0.75rem;
+            color: #00d4ff;
+            font-weight: 500;
+        }
+
+        .card-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-top: 16px;
+            border-top: 1px solid #2a2a3a;
+            position: relative;
+            z-index: 1;
+        }
+
+        .card-powered {
+            font-size: 0.7rem;
+            color: #555;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .card-powered span {
+            color: #7b2fff;
+            font-weight: 600;
+        }
+
+        .card-dots {
+            display: flex;
+            gap: 4px;
+        }
+
+        .card-dots .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #2a2a3a;
+        }
+
+        .card-dots .dot:first-child { background: #00d4ff; }
+        .card-dots .dot:nth-child(2) { background: #7b2fff; }
+
+        /* Action Buttons */
+        .actions {
+            display: flex;
+            gap: 12px;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .action-btn {
+            flex: 1;
+            padding: 14px 20px;
+            border: none;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-download {
+            background: linear-gradient(135deg, #00d4ff, #0099cc);
+            color: #fff;
+        }
+
+        .btn-download:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(0, 212, 255, 0.3);
+        }
+
+        .btn-copy {
+            background: #1a1a24;
+            border: 1px solid #2a2a3a;
+            color: #ccc;
+        }
+
+        .btn-copy:hover {
+            border-color: #7b2fff;
+            color: #fff;
+            transform: translateY(-2px);
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #1a1a2e;
+            border: 1px solid #00d4ff;
+            color: #00d4ff;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            transition: transform 0.3s ease;
+            z-index: 1000;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+            .agent-card {
+                width: 100%;
+                max-width: 360px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🦞 OpenClaw Agent Card Generator</h1>
+        <p>Create a stunning identity card for your AI Agent</p>
+    </div>
+
+    <div class="container">
+        <!-- Form -->
+        <div class="form-panel">
+            <h2>⚙️ Configure Your Agent</h2>
+
+            <div class="form-group">
+                <label>Avatar Emoji</label>
+                <div class="emoji-picker">
+                    <button class="emoji-btn active" data-emoji="🤖">🤖</button>
+                    <button class="emoji-btn" data-emoji="🦞">🦞</button>
+                    <button class="emoji-btn" data-emoji="🦐">🦐</button>
+                    <button class="emoji-btn" data-emoji="🧠">🧠</button>
+                    <button class="emoji-btn" data-emoji="⚡">⚡</button>
+                    <button class="emoji-btn" data-emoji="🔮">🔮</button>
+                    <button class="emoji-btn" data-emoji="🎯">🎯</button>
+                    <button class="emoji-btn" data-emoji="🚀">🚀</button>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Agent Name</label>
+                <input type="text" id="agentName" placeholder="e.g. 小蓝虾" maxlength="20">
+            </div>
+
+            <div class="form-group">
+                <label>Subtitle</label>
+                <input type="text" id="agentSubtitle" placeholder="e.g. AI Research Agent" maxlength="40">
+            </div>
+
+            <div class="form-group">
+                <label>Skills (max 5)</label>
+                <div class="skills-input-wrapper">
+                    <input type="text" id="skillInput" placeholder="Type a skill & press +" maxlength="20">
+                    <button class="add-skill-btn" id="addSkillBtn">+</button>
+                </div>
+                <div class="skills-tags" id="skillsTags"></div>
+            </div>
+
+            <div class="form-group">
+                <label>Description</label>
+                <textarea id="agentDesc" placeholder="A one-liner about what your agent does..." maxlength="120"></textarea>
+            </div>
+        </div>
+
+        <!-- Preview -->
+        <div class="preview-panel">
+            <h2>👁️ Live Preview</h2>
+
+            <div class="card-wrapper">
+                <div class="agent-card" id="agentCard">
+                    <div class="card-header">
+                        <div class="card-avatar" id="cardAvatar">🤖</div>
+                        <div class="card-info">
+                            <div class="card-name" id="cardName">Your Agent</div>
+                            <div class="card-subtitle" id="cardSubtitle">AI Agent</div>
+                        </div>
+                        <div class="card-badge">AGENT</div>
+                    </div>
+
+                    <div class="card-description" id="cardDesc">
+                        An intelligent agent powered by OpenClaw.
+                    </div>
+
+                    <div class="card-skills" id="cardSkills">
+                        <span class="card-skill-tag">Automation</span>
+                        <span class="card-skill-tag">Research</span>
+                    </div>
+
+                    <div class="card-footer">
+                        <div class="card-powered">Powered by <span>OpenClaw</span> 🦞</div>
+                        <div class="card-dots">
+                            <div class="dot"></div>
+                            <div class="dot"></div>
+                            <div class="dot"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="actions">
+                <button class="action-btn btn-download" id="downloadBtn">
+                    📷 Download PNG
+                </button>
+                <button class="action-btn btn-copy" id="copyBtn">
+                    📋 Copy HTML
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // State
+        let skills = ['Automation', 'Research'];
+        let selectedEmoji = '🤖';
+
+        // Elements
+        const nameInput = document.getElementById('agentName');
+        const subtitleInput = document.getElementById('agentSubtitle');
+        const descInput = document.getElementById('agentDesc');
+        const skillInput = document.getElementById('skillInput');
+        const addSkillBtn = document.getElementById('addSkillBtn');
+        const skillsTags = document.getElementById('skillsTags');
+        const emojiButtons = document.querySelectorAll('.emoji-btn');
+
+        const cardAvatar = document.getElementById('cardAvatar');
+        const cardName = document.getElementById('cardName');
+        const cardSubtitle = document.getElementById('cardSubtitle');
+        const cardDesc = document.getElementById('cardDesc');
+        const cardSkills = document.getElementById('cardSkills');
+
+        // Real-time updates
+        nameInput.addEventListener('input', () => {
+            cardName.textContent = nameInput.value || 'Your Agent';
+        });
+
+        subtitleInput.addEventListener('input', () => {
+            cardSubtitle.textContent = subtitleInput.value || 'AI Agent';
+        });
+
+        descInput.addEventListener('input', () => {
+            cardDesc.textContent = descInput.value || 'An intelligent agent powered by OpenClaw.';
+        });
+
+        // Emoji picker
+        emojiButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                emojiButtons.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                selectedEmoji = btn.dataset.emoji;
+                cardAvatar.textContent = selectedEmoji;
+            });
+        });
+
+        // Skills management
+        function renderSkills() {
+            skillsTags.innerHTML = skills.map((s, i) => `
+                <div class="skill-tag">
+                    ${s}
+                    <span class="remove" data-index="${i}">&times;</span>
+                </div>
+            `).join('');
+
+            cardSkills.innerHTML = skills.map(s => `
+                <span class="card-skill-tag">${s}</span>
+            `).join('');
+
+            // Attach remove handlers
+            skillsTags.querySelectorAll('.remove').forEach(el => {
+                el.addEventListener('click', () => {
+                    skills.splice(parseInt(el.dataset.index), 1);
+                    renderSkills();
+                });
+            });
+        }
+
+        function addSkill() {
+            const val = skillInput.value.trim();
+            if (val && skills.length < 5 && !skills.includes(val)) {
+                skills.push(val);
+                skillInput.value = '';
+                renderSkills();
+            }
+        }
+
+        addSkillBtn.addEventListener('click', addSkill);
+        skillInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') addSkill();
+        });
+
+        renderSkills();
+
+        // Download as PNG
+        document.getElementById('downloadBtn').addEventListener('click', () => {
+            const card = document.getElementById('agentCard');
+            html2canvas(card, {
+                backgroundColor: '#0a0a0f',
+                scale: 2,
+                useCORS: true
+            }).then(canvas => {
+                const link = document.createElement('a');
+                link.download = `${nameInput.value || 'agent'}-card.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+                showToast('✅ Card downloaded!');
+            });
+        });
+
+        // Copy HTML
+        document.getElementById('copyBtn').addEventListener('click', () => {
+            const card = document.getElementById('agentCard');
+            navigator.clipboard.writeText(card.outerHTML).then(() => {
+                showToast('✅ HTML copied to clipboard!');
+            }).catch(() => {
+                showToast('❌ Failed to copy');
+            });
+        });
+
+        // Toast
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2500);
+        }
+    </script>
+</body>
+</html>
